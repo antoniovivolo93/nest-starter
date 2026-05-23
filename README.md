@@ -1,137 +1,193 @@
-# NestJS Boilerplate
+# NestJS Starter Boilerplate
 
-Boilerplate moderno NestJS v10+ con architettura modulare, validazione DTO globale e API di test.
+A production-ready backend starter with NestJS, TypeScript strict mode, PostgreSQL + Drizzle ORM, global validation, Swagger, and a modular architecture.
 
-## 🚀 Quick Start
+It is designed to help you start new API projects quickly without rewriting the same base setup, logging, middleware, and repository pattern every time.
+
+## What is included
+
+- NestJS 11 with modular project structure
+- Global DTO validation with class-validator and class-transformer
+- Swagger already configured at /api/docs
+- PostgreSQL integration with Drizzle ORM
+- Reusable base repository for common CRUD operations
+- Request context with x-request-id and contextual logging
+- Ready-to-use scripts for development, build, tests, and migrations
+
+## Stack
+
+- Node.js
+- NestJS
+- TypeScript
+- PostgreSQL
+- Drizzle ORM + Drizzle Kit
+- Jest
+- ESLint + Prettier
+
+## Quick Start
 
 ```bash
-# Installare dipendenze
 pnpm install
-
-# Avviare in development
 pnpm start:dev
+```
 
-# Compilare per produzione
+App URLs:
+
+- API: http://localhost:3000/api
+- Swagger: http://localhost:3000/api/docs
+
+## Environment Configuration
+
+The project uses these variables:
+
+```env
+NODE_ENV=development
+PORT=3000
+
+DB_HOST=localhost
+DB_PORT=5432
+DB_USER=root
+DB_PASSWORD=root
+DB_NAME=nest
+```
+
+## Available Scripts
+
+```bash
+# Development
+pnpm start:dev
+pnpm dev
+pnpm start:debug
+
+# Build / Run
 pnpm build
-
-# Eseguire in produzione
 pnpm start
+
+# Code Quality
+pnpm lint
+pnpm format
+
+# Tests
+pnpm test
+pnpm test:watch
+pnpm test:cov
+
+# Database (Drizzle)
+pnpm db:generate
+pnpm db:migrate
+pnpm db:studio
 ```
 
-## 📁 Struttura del Progetto
+## Project Structure
 
-```
+```text
 src/
-├── main.ts                 # Entry point con Global Validation Pipe
-├── app.module.ts          # Modulo root
-└── modules/
-    └── test/              # Modulo test
-        ├── test.module.ts
-        ├── test.controller.ts
-        ├── test.service.ts
-        └── test.dto.ts
-
-dist/                       # Build output (TypeScript compilato)
-.env                        # Variabili d'ambiente
-tsconfig.json              # Configurazione TypeScript (strict mode)
-package.json               # Dipendenze e script
+  main.ts
+  app.module.ts
+  common/
+    logger.ts
+    request-context.service.ts
+    middleware/
+      request-id.middleware.ts
+    repositories/
+      base.repository.ts
+  database/
+    database.module.ts
+    db.ts
+    schema.ts
+  modules/
+    test/
+      test.controller.ts
+      test.dto.ts
+      test.module.ts
+      test.service.ts
+    client/
+      client.module.ts
+      controllers/
+        client.controller.ts
+      dto/
+        client-response.dto.ts
+      repositories/
+        client.repository.ts
+      services/
+        client.service.ts
+      types/
+        client-entity.type.ts
 ```
 
-## 📝 API Endpoints
+## Included API Endpoints
 
-### GET `/api/test`
+### GET /api/test
 
-Test endpoint che ritorna dati di esempio.
+Demo endpoint to verify that the app and validation setup are working.
 
-**Response:**
+Response example:
 
 ```json
 {
   "id": 1,
   "message": "Hello from NestJS Boilerplate!",
-  "timestamp": "2026-05-16T14:19:53.280Z",
+  "timestamp": "2026-05-23T12:00:00.000Z",
   "status": "success"
 }
 ```
 
-## 🛠️ Configurazione
+### GET /api/client/:id
 
-- **Porta:** 3000 (default)
-- **Prefisso API:** `/api`
-- **Validazione:** Global ValidationPipe su tutti i DTO
-- **TypeScript:** Strict mode con decorator support
-- **Database:** PostgreSQL con Drizzle ORM
+Example endpoint from a real application module.
 
-## 🗄️ Database Setup (PostgreSQL + Drizzle)
+- Validates id using ParseIntPipe
+- Returns 404 when the client does not exist
 
-### Prerequisiti
+## Logging and Request Tracking
 
-- PostgreSQL installato e in esecuzione
-- Variabili di ambiente configurate nel `.env`
+The middleware reads x-request-id from headers (or generates one) and stores it in request context via AsyncLocalStorage.
 
-### Configurazione
+The app logger automatically injects requestId into log messages, which is useful for tracing and cross-service debugging.
+
+## Database and Migrations
+
+1. Configure PostgreSQL and environment variables.
+2. Define or update schema in src/database/schema.ts.
+3. Generate migration:
 
 ```bash
-# .env
-DB_HOST=localhost
-DB_PORT=5432
-DB_USER=root
-DB_PASSWORD=root
-DB_NAME=telma
+pnpm db:generate
 ```
 
-### Comandi Drizzle
+4. Apply migration:
 
 ```bash
-# Generare migrazioni dallo schema
-pnpm db:generate
-
-# Eseguire migrazioni
 pnpm db:migrate
+```
 
-# Aprire Drizzle Studio (interfaccia grafica)
+5. Inspect database with GUI:
+
+```bash
 pnpm db:studio
 ```
 
-### Schema Base
+## How to Extend the Starter
 
-Il file `src/database/schema.ts` contiene la definizione della tabella `users`:
+Recommended workflow for new modules:
 
-```typescript
-export const users = pgTable("users", {
-  id: serial("id").primaryKey(),
-  email: varchar("email", { length: 255 }).unique().notNull(),
-  name: varchar("name", { length: 255 }).notNull(),
-  createdAt: timestamp("created_at")
-    .default(sql`CURRENT_TIMESTAMP`)
-    .notNull(),
-  updatedAt: timestamp("updated_at")
-    .default(sql`CURRENT_TIMESTAMP`)
-    .notNull(),
-});
+1. Create a folder under src/modules/<module-name>
+2. Add module, controller, service, dto, and repository
+3. Import the module in AppModule
+4. Expose endpoints under /api prefix
+5. Document endpoints with Swagger decorators
+
+For database access, use DatabaseService and, when useful, extend BaseRepository to avoid repetitive CRUD boilerplate.
+
+## Production
+
+```bash
+pnpm build
+pnpm start
 ```
 
-## 📦 Dipendenze Principali
+Make sure production environment variables are set correctly, especially database credentials.
 
-- `@nestjs/common` v11.1.21
-- `@nestjs/core` v11.1.21
-- `class-validator` v0.15.1
-- `class-transformer` v0.5.1
-- `drizzle-orm` v0.45.2 (ORM per database)
-- `pg` v8.20.0 (driver PostgreSQL)
-- `TypeScript` v6.0.3
+## Notes
 
-## ✅ Features
-
-- ✨ Struttura modulare pronta per l'espansione
-- 🔍 Validazione DTO globale con class-validator
-- 🚀 Hot-reload in development
-- 📦 TypeScript strict mode
-- 🎯 API GET di test funzionante
-- 🗄️ PostgreSQL + Drizzle ORM integrati
-- 📊 Schema database base con tabella users
-- 🔄 Migrazioni automatiche con Drizzle Kit
-
----
-
-**Pronto per lo sviluppo!** Aggiungi nuovi moduli nella cartella `src/modules/` mantenendo la stessa struttura. Per le query al database, usa `getDatabase()` dal modulo `src/database/db.ts`.
+This repository is meant to be a reusable foundation: keep modules independent, DTOs clear, validations explicit, and migrations versioned.
